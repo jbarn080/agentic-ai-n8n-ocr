@@ -1,0 +1,253 @@
+{
+  "name": "OCR Document Processing",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "process-document",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook-1",
+      "name": "Webhook - Document Upload",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [250, 300]
+    },
+    {
+      "parameters": {
+        "url": "http://ocr-service:8080/ocr",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "file",
+              "value": "={{ $json.file }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "ocr-request",
+      "name": "OCR Service Request",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 3,
+      "position": [450, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.processingType }}",
+              "operation": "notEqual",
+              "value2": "ocr"
+            }
+          ]
+        }
+      },
+      "id": "needs-ai-check",
+      "name": "Needs AI Processing?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [650, 300]
+    },
+    {
+      "parameters": {
+        "url": "http://mcp-server:3001/mcp/execute",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "tool",
+              "value": "={{ $json.tool }}"
+            },
+            {
+              "name": "parameters",
+              "value": "={{ { text: $json.ocrText } }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "mcp-process",
+      "name": "MCP AI Processing",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 3,
+      "position": [850, 200]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.saveToAirtable }}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "save-check",
+      "name": "Save to Airtable?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [1050, 300]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "application": "={{ $env.AIRTABLE_BASE_ID }}",
+        "table": "Documents",
+        "options": {},
+        "fields": {
+          "fields": [
+            {
+              "fieldName": "Document Name",
+              "fieldValue": "={{ $json.documentName }}"
+            },
+            {
+              "fieldName": "OCR Text",
+              "fieldValue": "={{ $json.ocrText }}"
+            },
+            {
+              "fieldName": "AI Result",
+              "fieldValue": "={{ JSON.stringify($json.aiResult) }}"
+            },
+            {
+              "fieldName": "Upload Date",
+              "fieldValue": "={{ $now.toISO() }}"
+            },
+            {
+              "fieldName": "Status",
+              "fieldValue": "Processed"
+            }
+          ]
+        }
+      },
+      "id": "airtable-save",
+      "name": "Save to Airtable",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2,
+      "position": [1250, 200],
+      "credentials": {
+        "airtableApi": {
+          "id": "1",
+          "name": "Airtable API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { success: true, documentId: $json.id, message: 'Document processed successfully' } }}"
+      },
+      "id": "response-success",
+      "name": "Success Response",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [1450, 300]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseCode": 500,
+        "responseBody": "={{ { success: false, error: $json.error } }}"
+      },
+      "id": "response-error",
+      "name": "Error Response",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [1450, 500]
+    }
+  ],
+  "connections": {
+    "Webhook - Document Upload": {
+      "main": [
+        [
+          {
+            "node": "OCR Service Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OCR Service Request": {
+      "main": [
+        [
+          {
+            "node": "Needs AI Processing?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Needs AI Processing?": {
+      "main": [
+        [
+          {
+            "node": "MCP AI Processing",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Save to Airtable?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MCP AI Processing": {
+      "main": [
+        [
+          {
+            "node": "Save to Airtable?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save to Airtable?": {
+      "main": [
+        [
+          {
+            "node": "Save to Airtable",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Success Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save to Airtable": {
+      "main": [
+        [
+          {
+            "node": "Success Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "tags": [],
+  "triggerCount": 1,
+  "updatedAt": "2025-01-01T00:00:00.000Z",
+  "versionId": "1"
+}

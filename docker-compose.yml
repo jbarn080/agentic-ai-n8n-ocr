@@ -1,0 +1,107 @@
+version: '3.8'
+
+services:
+  # n8n Workflow Automation
+  n8n:
+    image: n8nio/n8n:latest
+    container_name: n8n
+    restart: unless-stopped
+    ports:
+      - "5678:5678"
+    environment:
+      - N8N_BASIC_AUTH_ACTIVE=${N8N_BASIC_AUTH_ACTIVE:-true}
+      - N8N_BASIC_AUTH_USER=${N8N_BASIC_AUTH_USER:-admin}
+      - N8N_BASIC_AUTH_PASSWORD=${N8N_BASIC_AUTH_PASSWORD}
+      - N8N_HOST=${N8N_HOST:-localhost}
+      - N8N_PORT=5678
+      - N8N_PROTOCOL=http
+      - NODE_ENV=production
+      - WEBHOOK_URL=http://localhost:5678/
+      - GENERIC_TIMEZONE=America/New_York
+      - AIRTABLE_API_KEY=${AIRTABLE_API_KEY}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - ./n8n-workflows:/workflows
+    networks:
+      - agentic-network
+    depends_on:
+      - ocr-service
+      - mcp-server
+
+  # OCR Service (Tesseract)
+  ocr-service:
+    build:
+      context: ./docker
+      dockerfile: Dockerfile.ocr
+    container_name: ocr-service
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    volumes:
+      - ocr_temp:/tmp/ocr
+    networks:
+      - agentic-network
+
+  # MCP Server
+  mcp-server:
+    build:
+      context: ./mcp-server
+      dockerfile: ../docker/Dockerfile.mcp
+    container_name: mcp-server
+    restart: unless-stopped
+    ports:
+      - "${MCP_SERVER_PORT:-3001}:3001"
+    environment:
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+      - PORT=3001
+      - NODE_ENV=production
+    volumes:
+      - ./mcp-server:/app
+      - /app/node_modules
+    networks:
+      - agentic-network
+
+  # Frontend Application
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: ../docker/Dockerfile.frontend
+    container_name: frontend
+    restart: unless-stopped
+    ports:
+      - "${FRONTEND_PORT:-3000}:80"
+    environment:
+      - N8N_WEBHOOK_URL=http://n8n:5678/webhook
+      - MCP_SERVER_URL=http://mcp-server:3001
+    volumes:
+      - ./frontend:/usr/share/nginx/html:ro
+    networks:
+      - agentic-network
+    depends_on:
+      - n8n
+      - mcp-server
+
+  # Redis (for n8n queue mode - optional)
+  redis:
+    image: redis:7-alpine
+    container_name: redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - agentic-network
+
+volumes:
+  n8n_data:
+    driver: local
+  ocr_temp:
+    driver: local
+  redis_data:
+    driver: local
+
+networks:
+  agentic-network:
+    driver: bridge

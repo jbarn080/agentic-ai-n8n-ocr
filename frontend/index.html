@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agentic AI Document Processor</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🤖 Agentic AI Document Processor</h1>
+            <p class="subtitle">Upload documents for OCR processing and AI-powered analysis</p>
+        </header>
+
+        <main>
+            <div class="upload-section">
+                <div class="card">
+                    <h2>📄 Upload Document</h2>
+                    <form id="uploadForm">
+                        <div class="form-group">
+                            <label for="documentFile">Select Document</label>
+                            <div class="file-input-wrapper">
+                                <input 
+                                    type="file" 
+                                    id="documentFile" 
+                                    name="file" 
+                                    accept="image/*,.pdf"
+                                    required
+                                >
+                                <span class="file-input-label">Choose file or drag here</span>
+                            </div>
+                            <small>Supported formats: JPG, PNG, PDF</small>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="documentName">Document Name (Optional)</label>
+                            <input 
+                                type="text" 
+                                id="documentName" 
+                                name="name" 
+                                placeholder="e.g., Invoice #12345"
+                            >
+                        </div>
+
+                        <div class="form-group">
+                            <label for="processingType">Processing Type</label>
+                            <select id="processingType" name="type" required>
+                                <option value="ocr">OCR Only</option>
+                                <option value="ocr_analyze">OCR + AI Analysis</option>
+                                <option value="ocr_extract">OCR + Data Extraction</option>
+                                <option value="ocr_summarize">OCR + Summarization</option>
+                                <option value="ocr_classify">OCR + Classification</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="additionalInstructions">Additional Instructions (Optional)</label>
+                            <textarea 
+                                id="additionalInstructions" 
+                                name="instructions" 
+                                rows="3"
+                                placeholder="e.g., Extract invoice number and total amount..."
+                            ></textarea>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="saveToAirtable" name="saveToAirtable" checked>
+                                Save results to Airtable
+                            </label>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary" id="submitBtn">
+                            <span class="btn-text">Process Document</span>
+                            <span class="btn-loader" style="display: none;">
+                                <span class="spinner"></span> Processing...
+                            </span>
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="results-section" id="resultsSection" style="display: none;">
+                <div class="card">
+                    <h2>📊 Processing Results</h2>
+                    <div id="resultsContent"></div>
+                </div>
+            </div>
+
+            <div class="status-section">
+                <div class="card">
+                    <h3>System Status</h3>
+                    <div class="status-grid">
+                        <div class="status-item">
+                            <span class="status-label">n8n Workflow:</span>
+                            <span class="status-indicator" id="n8nStatus">Checking...</span>
+                        </div>
+                        <div class="status-item">
+                            <span class="status-label">MCP Server:</span>
+                            <span class="status-indicator" id="mcpStatus">Checking...</span>
+                        </div>
+                        <div class="status-item">
+                            <span class="status-label">OCR Service:</span>
+                            <span class="status-indicator" id="ocrStatus">Checking...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="history-section">
+                <div class="card">
+                    <h3>📜 Recent Submissions</h3>
+                    <div id="historyList">
+                        <p class="empty-state">No recent submissions</p>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <footer>
+            <p>Powered by n8n, Tesseract OCR, Anthropic MCP & Airtable</p>
+        </footer>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast"></div>
+
+    <script src="app.js"></script>
+</body>
+</html>
